@@ -1,2 +1,51 @@
 <?xml version="1.0"?>
-<metadata xml:lang="cs"><Esri><CreaDate>20240311</CreaDate><CreaTime>02312600</CreaTime><ArcGISFormat>1.0</ArcGISFormat><SyncOnce>TRUE</SyncOnce><ModDate>20261129</ModDate><ModTime>121130</ModTime><scaleRange><minScale>150000000</minScale><maxScale>5000</maxScale></scaleRange><ArcGISProfile>ItemDescription</ArcGISProfile></Esri><toolbox name="PopulationGrid" alias="POGCZ"><arcToolboxHelpPath>c:\program files\arcgis\pro\Resources\Help\gp</arcToolboxHelpPath><toolsets/></toolbox><dataIdInfo><idCitation><resTitle>PopulationGrid</resTitle></idCitation><idPurp>Population Grid toolbox (POPgrid) allows to create population grids representing the daytime and nighttime state of the population using several data sources (mostly national registers).</idPurp><idCredit>Oldřich Rypl</idCredit><searchKeys><keyword>population</keyword><keyword>grid</keyword><keyword>daytime</keyword><keyword>nighttime</keyword><keyword>state</keyword><keyword>representative</keyword><keyword>layer</keyword><keyword>raster</keyword><keyword>vector</keyword></searchKeys></dataIdInfo><distInfo><distributor><distorFormat><formatName>ArcToolbox Toolbox</formatName></distorFormat></distributor></distInfo><mdHrLv><ScopeCd value="005"/></mdHrLv><mdDateSt Sync="TRUE">20240322</mdDateSt></metadata>
+<metadata xml:lang="cs">
+    <Esri>
+        <CreaDate>20240311</CreaDate>
+        <CreaTime>02312600</CreaTime>
+        <ArcGISFormat>1.0</ArcGISFormat>
+        <SyncOnce>TRUE</SyncOnce>
+        <ModDate>20261129</ModDate>
+        <ModTime>121130</ModTime>
+        <scaleRange>
+            <minScale>150000000</minScale>
+            <maxScale>5000</maxScale>
+        </scaleRange>
+        <ArcGISProfile>ItemDescription</ArcGISProfile>
+    </Esri>
+    <toolbox name="PopulationGrid" alias="POGCZ">
+        <arcToolboxHelpPath>c:\program files\arcgis\pro\Resources\Help\gp</arcToolboxHelpPath>
+        <toolsets />
+    </toolbox>
+    <dataIdInfo>
+        <idCitation>
+            <resTitle>PopulationGrid</resTitle>
+        </idCitation>
+        <idPurp>Population Grid toolbox (POPgrid) allows to create population grids representing the
+            daytime and nighttime state of the population using several data sources (mostly
+            national registers).</idPurp>
+        <idCredit>Oldřich Rypl</idCredit>
+        <searchKeys>
+            <keyword>population</keyword>
+            <keyword>grid</keyword>
+            <keyword>daytime</keyword>
+            <keyword>nighttime</keyword>
+            <keyword>state</keyword>
+            <keyword>representative</keyword>
+            <keyword>layer</keyword>
+            <keyword>raster</keyword>
+            <keyword>vector</keyword>
+        </searchKeys>
+    </dataIdInfo>
+    <distInfo>
+        <distributor>
+            <distorFormat>
+                <formatName>ArcToolbox Toolbox</formatName>
+            </distorFormat>
+        </distributor>
+    </distInfo>
+    <mdHrLv>
+        <ScopeCd value="005" />
+    </mdHrLv>
+    <mdDateSt Sync="TRUE">20240322</mdDateSt>
+</metadata>
