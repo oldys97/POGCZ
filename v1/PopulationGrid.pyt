@@ -1,17 +1,18 @@
 # -*- coding: utf-8 -*-
 import arcpy
+import math
 class Toolbox:
     def __init__(self):
         self.label = "Population Grid"
         self.alias = "POGCZ"
 
         # List of tool classes associated with this toolbox
-        self.tools = [NightState, DailyState]
+        self.tools = [NighttimePopulation, DaytimePopulation]
 
 
-class NightState:
+class NighttimePopulation:
     def __init__(self):
-        self.label = "Night State of Population"
+        self.label = "Nighttime Population"
         self.description = "A tool for generating of the Night State variant of the population grid in raster or vector form based on user-defined criteria.\nPotential input data suitable for the Czech environment can be the \"Budovy s číslem domu a vchody\" layers and its data on the permanent or habitual residence of persons, including foreigners, as part of the Register of Census Districts and Buildings (Registr sčítacích obvodů a budov; abbreviated as RSO), which is administered and provided by the Czech Statistical Office."
 
     def getParameterInfo(self):
@@ -126,7 +127,7 @@ class NightState:
                             parameterType="Required",
                             direction="Input")
         # Default output filename
-        param_OutputName.value = "PopulationGrid_NightState"
+        param_OutputName.value = "PopulationGrid_Nighttime"
 
         """ Active parameters array """
         params = [param_PopulationFeatureLayer, param_PopulationCountField, param_TargetAreaPolygon, 
@@ -142,7 +143,8 @@ class NightState:
         """Modifying the values and properties of parameters before internal validation (when the parameter is changed)"""
         # Re-change Population Count Field value if altered Input Feature Layer
         if parameters[0].altered and not parameters[0].hasBeenValidated:
-            parameters[1].value = ""
+            if not arcpy.Exists(str(parameters[0].valueAsText)) or not arcpy.ListFields(str(parameters[0].valueAsText), str(parameters[1].valueAsText)):
+                parameters[1].value = ""
 
         # If the custom grid option checked, activate the custom grid layer field and deactivate parameter fields for generating a new grid
         if parameters[3].value:
@@ -183,7 +185,7 @@ class NightState:
         layer_projection_mismatch(4, "Custom Grid Layer", 7)
         
         # Check Population Count Field type
-        if arcpy.Exists(str(parameters[0].valueAsText)) and parameters[1].valueAsText:
+        if arcpy.Exists(str(parameters[0].valueAsText)) and parameters[1].valueAsText and arcpy.ListFields(str(parameters[0].valueAsText),str(parameters[1].valueAsText)):
                 PopulationCountField_Type = arcpy.ListFields(str(parameters[0].valueAsText),str(parameters[1].valueAsText))[0].type
                 if PopulationCountField_Type not in ["Double", "Integer", "SmallInteger", "BigInteger", "Single"]:
                         parameters[1].setErrorMessage("Population Count Field must be in Integer, Float or Double format.")
@@ -201,7 +203,7 @@ class NightState:
         Grid_Size_value_raw,Grid_Size_unit=Grid_Size.split(" ")
         Grid_Size_NoSQ_m = math.sqrt(float(Grid_Size_value_raw.replace(',', '.')) * arcpy.ArealUnitConversionFactor(from_unit=Grid_Size_unit, to_unit="SquareMeters"))
         Grid_ShapeType = parameters[6].valueAsText
-        Grid_SpatialReference = parameters[5].valueAsText # Reference for all layers used!
+        Grid_SpatialReference = parameters[7].valueAsText # Reference for all layers used!
         Workspace = parameters[8].valueAsText
         OutputType = parameters[9].valueAsText
         OutputName = parameters[10].valueAsText
@@ -225,15 +227,18 @@ class NightState:
                 arcpy.AddError("Invalid or missing Custom Grid layer.")
                 raise arcpy.ExecuteError()
         else:
-            grid_default = arcpy.management.GenerateTessellation(Workspace + "\Grid", Extent=TargetAreaPolygon_Describe.extent,
+            grid_default = arcpy.management.GenerateTessellation(Workspace + "\\Grid", Extent=TargetAreaPolygon_Describe.extent,
                                           Size=Grid_Size, Shape_Type=Grid_ShapeType.upper().replace(" ", "_"),
                                           H3_Resolution=7, Spatial_Reference=Grid_SpatialReference)
             arcpy.AddMessage("Grid (Size = " + Grid_Size + ", Shape Type = " + Grid_ShapeType + ") successfully generated.")
 
         # Select grid cells which have intersect with Target Area Polygon only and save
         grid_default_select = arcpy.management.SelectLayerByLocation(grid_default, overlap_type="INTERSECT", select_features=TargetAreaPolygon, selection_type="NEW_SELECTION")
-        grid_adjusted = arcpy.CopyFeatures_management(grid_default_select, Workspace + "\Grid_TargetArea")
+        grid_adjusted = arcpy.CopyFeatures_management(grid_default_select, Workspace + "\\Grid_TargetArea")
         arcpy.AddMessage("Grid adjusted to Target Area.")
+        if (CustomGridEnable == True):
+            grid_areas = [row[0] for row in arcpy.da.SearchCursor(grid_adjusted, ["SHAPE@AREA"])]
+            Grid_Size_NoSQ_m = math.sqrt(sum(grid_areas) / len(grid_areas))
 
         # Input Layer Clip to Target Area
         clip_InputFeatureLayer = arcpy.analysis.Clip(InputFeatureLayer, TargetAreaPolygon, "Clip_InputFeatureLayer")
@@ -264,9 +269,12 @@ class NightState:
 
         # Add output to display (map)
         fc_path = f"{Workspace}\\{OutputName}"
-        aprx = arcpy.mp.ArcGISProject("CURRENT")
-        current_map_project = aprx.listMaps()[0]
-        current_map_project.addDataFromPath(fc_path)
+        try:
+            aprx = arcpy.mp.ArcGISProject("CURRENT")
+            current_map_project = aprx.listMaps()[0]
+            current_map_project.addDataFromPath(fc_path)
+        except Exception:
+            arcpy.AddMessage("Output was not added to the map (no open map in the current project).")
         
         return
 
@@ -275,9 +283,9 @@ class NightState:
         added to the display."""
         return
 
-class DailyState:
+class DaytimePopulation:
     def __init__(self):
-        self.label = "Daily State of Population"
+        self.label = "Daytime Population"
         self.description = "A tool for generating of the Daily State variant of the population grid in raster or vector form based on user-defined criteria."
 
     def getParameterInfo(self):
@@ -515,7 +523,7 @@ class DailyState:
                             parameterType="Required",
                             direction="Input")
         # Default output filename
-        param_OutputName.value = "PopulationGrid_DailyState"
+        param_OutputName.value = "PopulationGrid_Daytime"
 
         """ Active parameters array """
         params = [param_EcoInactivePopulation_Enable, param_EcoInactivePopulationFeatureLayer, param_EcoInactivePopulationCountField,
@@ -565,7 +573,8 @@ class DailyState:
         # Re-change Number of Economically inactive and Unemployed Population Field value if altered Economically inactive and Unemployed Population Layer
         def fval_remove_onLayerChange(field_param_index, layer_param_index):
                 if parameters[layer_param_index].altered and not parameters[layer_param_index].hasBeenValidated:
-                        parameters[field_param_index].value = ""
+                        if not arcpy.Exists(str(parameters[layer_param_index].valueAsText)) or not arcpy.ListFields(str(parameters[layer_param_index].valueAsText), str(parameters[field_param_index].valueAsText)):
+                                parameters[field_param_index].value = ""
 
         # Remove field value if Input Feature Layer changed
         fval_remove_onLayerChange(2, 1)
@@ -615,7 +624,7 @@ class DailyState:
 
         # Check Population Fields Function
         def check_field_type(field_param_index, field_name, layer_param_index):
-                if arcpy.Exists(str(parameters[layer_param_index].valueAsText)) and parameters[field_param_index].valueAsText:
+                if arcpy.Exists(str(parameters[layer_param_index].valueAsText)) and parameters[field_param_index].valueAsText and arcpy.ListFields(str(parameters[layer_param_index].valueAsText),str(parameters[field_param_index].valueAsText)):
                         PopulationCountField_Type = arcpy.ListFields(str(parameters[layer_param_index].valueAsText),str(parameters[field_param_index].valueAsText))[0].type
                         if PopulationCountField_Type not in ["Double", "Integer", "SmallInteger", "BigInteger", "Single"]:
                                 parameters[field_param_index].setErrorMessage(str(field_name) + " must be in Integer, Float or Double format.")
@@ -625,6 +634,19 @@ class DailyState:
         check_field_type(8, "Number of Children and Students in Educational Institutions Field", 7)
         check_field_type(11, "Number of Techers and Educational Institutions Staff Field", 10)
         check_field_type(14, "Number of Pensioners/Retirees Field", 13)
+
+        # Check if enabled layer has a layer and a field (shown once the user moves on / clicks Run)
+        def check_enabled_layer(call_field_index, layer_name):
+                if parameters[call_field_index].value and parameters[call_field_index].hasBeenValidated:
+                        if not parameters[call_field_index+1].valueAsText:
+                                parameters[call_field_index+1].setErrorMessage(str(layer_name) + " must be set if enabled.")
+                        elif not parameters[call_field_index+2].valueAsText:
+                                parameters[call_field_index+2].setErrorMessage("Number of " + str(layer_name) + " (Field) must be set if enabled.")
+        check_enabled_layer(0, "Economically inactive and Unemployed Population Layer")
+        check_enabled_layer(3, "Working Population and Employees Layer")
+        check_enabled_layer(6, "Children and Students Layer")
+        check_enabled_layer(9, "Teachers and Educational Institutions Staff Layer")
+        check_enabled_layer(12, "Eldery Population Layer")
 
         # Check if at least one input layer (partial population state) is enabled
         if (parameters[0].value == False and parameters[3].value == False and parameters[6].value == False and parameters[9].value == False and parameters[12].value == False):
@@ -688,15 +710,18 @@ class DailyState:
                 arcpy.AddError("Invalid or missing Custom Grid layer.")
                 raise arcpy.ExecuteError()
         else:  
-            grid_default = arcpy.management.GenerateTessellation(Workspace + "\Grid", Extent=TargetAreaPolygon_Describe.extent,
+            grid_default = arcpy.management.GenerateTessellation(Workspace + "\\Grid", Extent=TargetAreaPolygon_Describe.extent,
                                           Size=Grid_Size, Shape_Type=Grid_ShapeType.upper().replace(" ", "_"),
                                           H3_Resolution=7, Spatial_Reference=Grid_SpatialReference)
             arcpy.AddMessage("Grid (Size = " + Grid_Size + ", Shape Type = " + Grid_ShapeType + ") successfully generated.")
 
         # Select grid cells which have intersect with Target Area Polygon only and save
         grid_default_select = arcpy.management.SelectLayerByLocation(grid_default, overlap_type="INTERSECT", select_features=TargetAreaPolygon, selection_type="NEW_SELECTION")
-        grid_adjusted = arcpy.CopyFeatures_management(grid_default_select, Workspace + "\Grid_TargetArea")
+        grid_adjusted = arcpy.CopyFeatures_management(grid_default_select, Workspace + "\\Grid_TargetArea")
         arcpy.AddMessage("Grid adjusted to Target Area.")
+        if (CustomGridEnable == True):
+            grid_areas = [row[0] for row in arcpy.da.SearchCursor(grid_adjusted, ["SHAPE@AREA"])]
+            Grid_Size_NoSQ_m = math.sqrt(sum(grid_areas) / len(grid_areas))
 
         # Input Layers Clip to Target Area
         if EcoInactiveUnemployedEnable == True:
@@ -756,7 +781,7 @@ class DailyState:
                                        "KEEP_ALL", [['PopField5', 'SUM']],
                                        "NO_SHAPE_SUM")
                 arcpy.AddMessage("Partial Aggregation #5 completed.")
-                sum_expression += "!sum_PopField4!+"
+                sum_expression += "!sum_PopField5!+"
 
         # Union of Partial Aggregations (Merge aggregated attributes to one layer)
         union = arcpy.analysis.Union([aggregation_EcoInactiveUnemployedLayer, aggregation_WorkingEmployeesLayer, aggregation_ChildrenStudentsLayer,
@@ -812,9 +837,12 @@ class DailyState:
 
         # Add output to display (map)
         fc_path = f"{Workspace}\\{OutputName}"
-        aprx = arcpy.mp.ArcGISProject("CURRENT")
-        current_map_project = aprx.listMaps()[0]
-        current_map_project.addDataFromPath(fc_path)
+        try:
+            aprx = arcpy.mp.ArcGISProject("CURRENT")
+            current_map_project = aprx.listMaps()[0]
+            current_map_project.addDataFromPath(fc_path)
+        except Exception:
+            arcpy.AddMessage("Output was not added to the map (no open map in the current project).")
         
         return
 
